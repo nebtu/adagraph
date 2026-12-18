@@ -335,7 +335,6 @@ trial_design <- function(
   check_seq_bonf(seq_bonf)
   t <- standardize_t(t)
   alpha_interim <- resolve_alpha_spending(alpha_spending, alpha, t)
-  alpha_interim <- resolve_alpha_spending(alpha_spending, alpha, t)
 
   if (!is.null(n_control) || !is.null(n_arms)) {
     if (subgroups != 0) {

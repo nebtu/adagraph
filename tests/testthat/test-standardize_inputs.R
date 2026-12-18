@@ -120,6 +120,47 @@ test_that("standardize_named_matrix errors on mismatched names", {
   )
 })
 
+# Unit tests for standardize_transitions ====
+
+test_that("standardize_transitions passes a valid matrix", {
+  m <- rbind(c(0, 1), c(1, 0))
+  result <- standardize_transitions(m, c("H1", "H2"))
+  expect_equal(result, m)
+})
+
+test_that("standardize_transitions passes row sums below 1", {
+  m <- rbind(c(0, 0.5), c(0.5, 0))
+  result <- standardize_transitions(m, c("H1", "H2"))
+  expect_equal(result, m)
+})
+
+test_that("standardize_transitions errors on entries outside [0, 1]", {
+  expect_error(
+    standardize_transitions(rbind(c(0, 1.5), c(0.5, 0)), c("H1", "H2")),
+    class = "adagraph_invalid_transitions"
+  )
+  expect_error(
+    standardize_transitions(rbind(c(0, -0.5), c(1, 0)), c("H1", "H2")),
+    class = "adagraph_invalid_transitions"
+  )
+})
+
+test_that("standardize_transitions errors on nonzero diagonal", {
+  m <- rbind(c(0.2, 0.8), c(0.8, 0.2))
+  expect_error(
+    standardize_transitions(m, c("H1", "H2")),
+    class = "adagraph_invalid_transitions"
+  )
+})
+
+test_that("standardize_transitions errors on row sums above 1", {
+  m <- rbind(c(0, 1), c(0.8, 0.3))
+  expect_error(
+    standardize_transitions(m, c("H1", "H2")),
+    class = "adagraph_invalid_transitions"
+  )
+})
+
 # Unit tests for resolve_hypothesis_names ====
 
 test_that("resolve_hypothesis_names uses explicit names", {

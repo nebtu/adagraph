@@ -106,29 +106,93 @@ standardize_weights <- function(weights, names, call) {
       class = "adagraph_invalid_weights",
       call = call
     )
-  } else if (any(weights < 0) || sum(weights) > 1) {
+  }
+  weights <- standardize_named_vector(weights, names, "weights", call = call)
+  if (any(weights < 0) || sum(weights) > 1 + sqrt(.Machine$double.eps)) {
     cli::cli_abort(
       c(
-        "{.var weights} needs to be positive, with sum equal (or smaller than) one.",
+        "{.var weights} needs to be nonnegative, with sum equal (or smaller than) one.",
         "x" = "{.var weights} is {weights}, with sum {sum(weights)}."
       ),
       class = "adagraph_invalid_weights",
       call = call
     )
   }
-  standardize_named_vector(weights, names, "weights", call = call)
+
+  weights
 }
 
-standardize_transitions <- function(transitions, names, call) {
-  standardize_named_matrix(
+standardize_transitions <- function(
+  transitions,
+  names,
+  call = rlang::caller_env()
+) {
+  if (!rlang::is_double(transitions)) {
+    cli::cli_abort(
+      c(
+        "{.var transitions} needs to be a numeric.",
+        "x" = "{.var transitions} is {.obj_type_friendly {transitions}}."
+      ),
+      class = "adagraph_invalid_transitions",
+      call = call
+    )
+  }
+  transitions <- standardize_named_matrix(
     transitions,
     names,
     "transitions",
     call = call
   )
+  if (any(is.na(transitions))) {
+    cli::cli_abort(
+      c(
+        "{.var transitions} can not contain NAs.",
+      ),
+      class = "adagraph_invalid_transitions",
+      call = call
+    )
+  }
+  eps <- sqrt(.Machine$double.eps)
+  if (any(transitions < -eps) || any(transitions > 1 + eps)) {
+    cli::cli_abort(
+      c(
+        "{.var transitions} needs to have entries between 0 and 1.",
+        "x" = "{.var transitions} has entries {min(transitions)} to {max(transitions)}."
+      ),
+      class = "adagraph_invalid_transitions",
+      call = call
+    )
+  }
+  if (any(diag(transitions) > eps)) {
+    cli::cli_abort(
+      c(
+        "The diagonal of {.var transitions} has to be 0.",
+        "x" = "The diagonal is {diag(transitions)}."
+      ),
+      class = "adagraph_invalid_transitions",
+      call = call
+    )
+  }
+  row_sums <- rowSums(transitions)
+  if (any(row_sums > 1 + eps)) {
+    cli::cli_abort(
+      c(
+        "The rows of {.var transitions} have to sum to (or less than) 1.",
+        "x" = "The row sums are {row_sums}."
+      ),
+      class = "adagraph_invalid_transitions",
+      call = call
+    )
+  }
+  transitions
 }
 
-standardize_correlation <- function(correlation, names, k, call) {
+standardize_correlation <- function(
+  correlation,
+  names,
+  k,
+  call = rlang::caller_env()
+) {
   if (!is.null(correlation)) {
     if (rlang::is_na(correlation)) {
       correlation <- matrix(NA, nrow = k, ncol = k)
@@ -214,7 +278,8 @@ standardize_t <- function(
       names,
       "t",
       allow_scalar = TRUE,
-      allow_na = allow_na
+      allow_na = allow_na,
+      call = call
     )
   }
 
@@ -257,11 +322,12 @@ resolve_alpha_spending <- function(
   ) {
     cli::cli_abort(
       c(
-        "The alpha spent at the interim has to be a single number strictly between 0 and {.var alpha} ({alpha}).",
+        "The alpha spent at the interim has to be a single number from 0 to {.var alpha} ({alpha}).",
         "x" = "It resolved to {alpha_interim}.",
         "i" = "A number is interpreted as the absolute alpha spent at the interim (not a fraction of {.var alpha})."
       ),
-      class = "adagraph_invalid_alpha_spending"
+      class = "adagraph_invalid_alpha_spending",
+      call = call
     )
   }
 

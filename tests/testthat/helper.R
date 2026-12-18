@@ -22,15 +22,15 @@ make_example_design <- function() {
     H4 = c(1, 0, 0, 0)
   )
   weights <- c(1 / 2, 1 / 2, 0, 0)
-  correlation = matrix(rep(1 / 2, 16), nrow = 4) + 1 / 2 * diag(4)
-  correlation[1:2, 3:4] = NA
-  correlation[3:4, 1:2] = NA
-  diag(correlation) = 1
-  t = 0.5
-  alpha = 0.025
+  correlation <- matrix(rep(1 / 2, 16), nrow = 4) + 1 / 2 * diag(4)
+  correlation[1:2, 3:4] <- NA
+  correlation[3:4, 1:2] <- NA
+  diag(correlation) <- 1
+  t <- 0.5
+  alpha <- 0.025
 
   #spending function
-  as = function(x, t) 2 - 2 * stats::pnorm(stats::qnorm(1 - x / 2) / sqrt(t))
+  as <- function(x, t) 2 - 2 * stats::pnorm(stats::qnorm(1 - x / 2) / sqrt(t))
   #========
 
   design <- cer_design(

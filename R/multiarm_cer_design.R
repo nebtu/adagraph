@@ -134,15 +134,8 @@ validate_multiarm_cer_design_params <- function(
       class = "adagraph_invalid_weights"
     )
   }
-  correlation <- get_multiarm_correlation(
-    controls,
-    treatment_assoc,
-    n_controls,
-    n_treatments
-  )
-  check_alpha(alpha)
-  check_seq_bonf(seq_bonf)
-  standardize_t(t)
+  check_alpha(alpha, call = call)
+  check_seq_bonf(seq_bonf, call = call)
 }
 
 #' Make a new multiarm CER trial design
@@ -235,6 +228,7 @@ multiarm_cer_design <- function(
     seq_bonf = seq_bonf,
     names = names
   )
+  t <- standardize_t(t)
   alpha_interim <- resolve_alpha_spending(alpha_spending, alpha, t)
 
   new_multiarm_cer_design(
