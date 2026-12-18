@@ -36,7 +36,7 @@ cer_design(
   Instead of weights and transitions, provide a
   [gMCPLite](https://merck.github.io/gMCPLite/reference/gMCPLite-package.html)
   or
-  [graphicalMCP](https://rdrr.io/pkg/graphicalMCP/man/graphicalMCP-package.html)
+  [graphicalMCP](https://openpharma.github.io/graphicalMCP/reference/graphicalMCP-package.html)
   graph object to define the testing procedure
 
 - alpha:
