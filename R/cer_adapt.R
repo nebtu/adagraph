@@ -64,13 +64,12 @@ cer_adapt <- function(
   }
   hyp_names <- design[["names"]]
   if (!is.null(weights)) {
-    weights <- standardize_named_vector(weights, hyp_names, "weights")
+    weights <- standardize_weights(weights, hyp_names)
   }
   if (!is.null(transitions)) {
-    transitions <- standardize_named_matrix(
+    transitions <- standardize_transitions(
       transitions,
-      hyp_names,
-      "transitions"
+      hyp_names
     )
   }
   if (!is.null(t)) {
@@ -79,19 +78,18 @@ cer_adapt <- function(
     } else {
       FALSE
     }
-    t <- standardize_named_vector(
+    t <- standardize_t(
       t,
       hyp_names,
-      "t",
-      allow_scalar = TRUE,
+      scalar_t = FALSE,
       allow_na = allow_na
     )
   }
   if (!is.null(correlation)) {
-    correlation <- standardize_named_matrix(
+    correlation <- standardize_correlation(
       correlation,
       hyp_names,
-      "correlation"
+      attr(design, "k")
     )
   }
   if (!is.null(weights)) {
@@ -193,8 +191,8 @@ cer_drop_hypotheses <- function(
   }
   design[["keep_hyp"]][drop_hyp] <- FALSE
   if (all(!design[["keep_hyp"]])) {
-    weights = rep(0, nrow(transitions))
-    transitions = matrix(0, nrow = nrow(transitions), ncol = ncol(transitions))
+    weights <- rep(0, nrow(transitions))
+    transitions <- matrix(0, nrow = nrow(transitions), ncol = ncol(transitions))
   } else {
     hyp_index <- which(vapply(
       asplit(design[["hyp_matrix"]], 1),

@@ -140,17 +140,9 @@ validate_multiarm_cer_design_params <- function(
     n_controls,
     n_treatments
   )
-  validate_cer_design_params(
-    correlation = correlation,
-    weights = weights,
-    alpha = alpha,
-    transitions = transitions,
-    alpha_spending = alpha_spending,
-    t = t,
-    seq_bonf = seq_bonf,
-    call = call,
-    names = names
-  )
+  check_alpha(alpha)
+  check_seq_bonf(seq_bonf)
+  standardize_t(t)
 }
 
 #' Make a new multiarm CER trial design

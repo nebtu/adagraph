@@ -122,47 +122,6 @@ get_intersection_hypotheses <- function(weights, transitions) {
 }
 
 
-validate_adagraph_design_params <- function(
-  correlation = matrix(),
-  weights = double(),
-  alpha = double(),
-  transitions = matrix(),
-  names = NULL,
-  call = rlang::caller_env()
-) {
-  if (!rlang::is_double(weights)) {
-    cli::cli_abort(
-      c(
-        "{.var weights} needs to be a numeric with exactly one weight per hypothesis.",
-        "x" = "{.var weights} is {.obj_type_friendly {weights}}."
-      ),
-      class = "adagraph_invalid_weights",
-      call = call
-    )
-  }
-  k <- length(weights)
-  if (!rlang::is_scalar_double(alpha)) {
-    cli::cli_abort(
-      c(
-        "{.var alpha} has to be numeric.",
-        "x" = "{.var alpha} is {.obj_type_friendly {alpha}}."
-      ),
-      class = "adagraph_invalid_alpha",
-      call = call
-    )
-  } else if (alpha < 0 || alpha > 1) {
-    cli::cli_abort(
-      c(
-        "{.var alpha} has to be between 0 and 1",
-        "x" = "{.var alpha} is {alpha}."
-      ),
-      class = "adagraph_invalid_alpha",
-      call = call
-    )
-  }
-}
-#TODO: test that weights sum to 1 (or less than one?)
-
 #' Make a new (generic) trial design
 #'
 #' This is a generic S3 class for graph-based closed testing strategies.
@@ -222,13 +181,7 @@ adagraph_design <- function(
   correlation <- std[["correlation"]]
   names <- std[["names"]]
 
-  validate_adagraph_design_params(
-    correlation = correlation,
-    weights = weights,
-    alpha = alpha,
-    transitions = transitions,
-    names = names
-  )
+  check_alpha(alpha)
   new_adagraph_design(
     correlation = correlation,
     weights = weights,

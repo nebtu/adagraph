@@ -112,100 +112,6 @@ new_cer_design <- function(
   design
 }
 
-#validate alpha_spending depending depending on outcome
-#evaluation of function should only happen after validation of alpha and t
-#therefore the validation of the outcome is separated
-resolve_alpha_spending <- function(
-  alpha_spending,
-  alpha,
-  t,
-  call = rlang::caller_env()
-) {
-  if (rlang::is_function(alpha_spending)) {
-    alpha_interim <- alpha_spending(alpha, t)
-  } else {
-    alpha_interim <- alpha_spending
-  }
-
-  if (
-    !rlang::is_scalar_double(alpha_interim) ||
-      alpha_interim < 0 ||
-      alpha_interim >= alpha
-  ) {
-    cli::cli_abort(
-      c(
-        "The alpha spent at the interim has to be a single number strictly between 0 and {.var alpha} ({alpha}).",
-        "x" = "It resolved to {alpha_interim}.",
-        "i" = "A number is interpreted as the absolute alpha spent at the interim (not a fraction of {.var alpha})."
-      ),
-      class = "adagraph_invalid_alpha_spending"
-    )
-  }
-
-  alpha_interim
-}
-
-validate_cer_design_params <- function(
-  correlation = matrix(),
-  weights = double(),
-  alpha = double(),
-  transitions = matrix(),
-  alpha_spending = double(),
-  t = double(),
-  seq_bonf = TRUE,
-  names = NULL,
-  call = rlang::caller_env()
-) {
-  validate_adagraph_design_params(
-    correlation = correlation,
-    weights = weights,
-    alpha = alpha,
-    transitions = transitions,
-    call = call,
-    names = names
-  )
-  if (!rlang::is_scalar_double(t)) {
-    cli::cli_abort(
-      c(
-        "{.var t} has to be numeric of length 1.",
-        "x" = "{.var t} is {t}, with length {length(t)}",
-        "i" = "Different time fractions for different hypotheses are only supported for adaptations, not for the initial design."
-      ),
-      class = "adagraph_invalid_t",
-      call = call
-    )
-  } else if (t < 0 || t > 1) {
-    cli::cli_abort(
-      c(
-        "{.var t} has to be between 0 and 1",
-        "x" = "t is {t}."
-      ),
-      class = "adagraph_invalid_t",
-      call = call
-    )
-  } else if (!rlang::is_bool(seq_bonf)) {
-    cli::cli_abort(
-      c(
-        "{.var seq_bonf} has to be a boolean of length one.",
-        "x" = "{.var seq_bonf}` is {.obj_type_friendly {seq_bonf}}."
-      ),
-      class = "adagraph_invalid_seq_bonf",
-      call = call
-    )
-  } else if (
-    !(rlang::is_function(alpha_spending) ||
-      rlang::is_scalar_double(alpha_spending))
-  ) {
-    cli::cli_abort(
-      c(
-        "{.var alpha_spending} has to be a function or a single number.",
-        "x" = "{.var alpha_spending} is {.obj_type_friendly {alpha_spending}}."
-      ),
-      class = "adagraph_invalid_alpha_spending",
-      call = call
-    )
-  }
-}
 
 #' Make a new CER trial design
 #'
@@ -274,16 +180,9 @@ cer_design <- function(
   correlation <- std[["correlation"]]
   names <- std[["names"]]
 
-  validate_cer_design_params(
-    correlation = correlation,
-    weights = weights,
-    alpha = alpha,
-    transitions = transitions,
-    alpha_spending = alpha_spending,
-    t = t,
-    seq_bonf = seq_bonf,
-    names = names
-  )
+  check_alpha(alpha)
+  check_seq_bonf(seq_bonf)
+  t <- standardize_t(t)
   alpha_interim <- resolve_alpha_spending(alpha_spending, alpha, t)
 
   new_cer_design(

@@ -147,25 +147,6 @@ get_trial_correlation <- function(
   correlation
 }
 
-validate_trial_design_params <- function(
-  arms = integer(),
-  endpoints = integer(),
-  subgroups = integer(),
-  n_control = integer(),
-  n_arms = integer(),
-  n_table = integer(),
-  weights = double(),
-  t = double(),
-  alpha = double(),
-  transitions = matrix(),
-  alpha_spending = 0,
-  seq_bonf = TRUE,
-  names_arms = NULL,
-  names_endpoints = NULL,
-  names_subgroups = NULL,
-  names = NULL,
-  call = rlang::caller_env()
-) {}
 
 #' Make a new trial design with multiple arms, endpoints or subgroups
 #'
@@ -206,11 +187,11 @@ validate_trial_design_params <- function(
 #' @param endpoints Number of endpoints
 #' @param subgroups Number of subgroups in addition to the whole collective (can be 0)
 #' @param n_control Integer determining the number of
-#'   patients in the control group, if there are no subgroups
+#'   patients in the control group *for the first stage*, if there are no subgroups
 #' @param n_arms Integer (or vector of integers) determining the number of
-#'   patients in each arm, if there are no subgroups
-#' @param n_table A data.frame specifying the structure of the subgroups,
-#'   see details for more information
+#'   patients in each arm *for the first stage*, if there are no subgroups
+#' @param n_table A data.frame specifying the samples sizes of the subgroups
+#'   *for the first stage*, see details for more information
 #' @param weights List of weights, measuring how important each hypothesis is.
 #'   See details for numbering of hypotheses. If named, automatically
 #'   reordered to match the canonical hypothesis order.
@@ -227,11 +208,11 @@ validate_trial_design_params <- function(
 #' @param seq_bonf automatically reject hypotheses at the second stage
 #'   if the sum of their PCER is greater 1
 #' @param names_arms names for the different arms. If not provided, they will be
-#'   automatically generated to A1, A2, etc.
+#'   automatically generated as A1, A2, etc.
 #' @param names_endpoints names for the different endpoints If not provided, they will be
-#'   automatically generated to E1, E2, etc.
+#'   automatically generated as E1, E2, etc.
 #' @param names_subgroups names for the different subgroups. If not provided, they will be
-#'   automatically generated to G1, G2, etc.
+#'   automatically generated as G1, G2, etc.
 #' @param names optional names for the hypotheses. If not provided, they are
 #'   generated from the names of the endpoints, arms and subgroups
 #'
@@ -350,24 +331,10 @@ trial_design <- function(
   transitions <- std[["transitions"]]
   names <- std[["names"]]
 
-  validate_trial_design_params(
-    arms = arms,
-    endpoints = endpoints,
-    subgroups = subgroups,
-    n_control = n_control,
-    n_arms = n_arms,
-    n_table = n_table,
-    weights = weights,
-    t = t,
-    alpha = alpha,
-    transitions = transitions,
-    alpha_spending = alpha_spending,
-    seq_bonf = seq_bonf,
-    names_arms = names_arms,
-    names_endpoints = names_endpoints,
-    names_subgroups = names_subgroups,
-    names = names
-  )
+  check_alpha(alpha)
+  check_seq_bonf(seq_bonf)
+  t <- standardize_t(t)
+  alpha_interim <- resolve_alpha_spending(alpha_spending, alpha, t)
   alpha_interim <- resolve_alpha_spending(alpha_spending, alpha, t)
 
   if (!is.null(n_control) || !is.null(n_arms)) {

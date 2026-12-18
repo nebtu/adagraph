@@ -24,7 +24,7 @@ standardize_design_inputs <- function(
     } else if (inherits(graph, "graphMCP")) {
       rlang::check_installed(
         "gMCPLite",
-        reason = "Use `options(\"adagraph.use_future\" = FALSE)` if you don't want to use the future.apply package."
+        reason = "gMCPLite is needed to parse gMCP or gMCPLite graphs."
       )
       weights <- gMCPLite::getWeights(graph)
       transitions <- gMCPLite::getMatrix(graph)
@@ -79,6 +79,56 @@ standardize_design_inputs <- function(
     default = default_names
   )
 
+  correlation <- standardize_correlation(correlation, names, k, call = call)
+
+  weights <- standardize_weights(weights, names, call = call)
+  transitions <- standardize_transitions(
+    transitions,
+    names,
+    call = call
+  )
+
+  list(
+    weights = weights,
+    transitions = transitions,
+    correlation = correlation,
+    names = names
+  )
+}
+
+standardize_weights <- function(weights, names, call) {
+  if (!rlang::is_double(weights)) {
+    cli::cli_abort(
+      c(
+        "{.var weights} needs to be a numeric with exactly one weight per hypothesis.",
+        "x" = "{.var weights} is {.obj_type_friendly {weights}}."
+      ),
+      class = "adagraph_invalid_weights",
+      call = call
+    )
+  } else if (any(weights < 0) || sum(weights) > 1) {
+    cli::cli_abort(
+      c(
+        "{.var weights} needs to be positive, with sum equal (or smaller than) one.",
+        "x" = "{.var weights} is {weights}, with sum {sum(weights)}."
+      ),
+      class = "adagraph_invalid_weights",
+      call = call
+    )
+  }
+  standardize_named_vector(weights, names, "weights", call = call)
+}
+
+standardize_transitions <- function(transitions, names, call) {
+  standardize_named_matrix(
+    transitions,
+    names,
+    "transitions",
+    call = call
+  )
+}
+
+standardize_correlation <- function(correlation, names, k, call) {
   if (!is.null(correlation)) {
     if (rlang::is_na(correlation)) {
       correlation <- matrix(NA, nrow = k, ncol = k)
@@ -92,20 +142,130 @@ standardize_design_inputs <- function(
     )
   }
 
-  weights <- standardize_named_vector(weights, names, "weights", call = call)
-  transitions <- standardize_named_matrix(
-    transitions,
-    names,
-    "transitions",
-    call = call
-  )
+  correlation
+}
 
-  list(
-    weights = weights,
-    transitions = transitions,
-    correlation = correlation,
-    names = names
-  )
+check_alpha <- function(alpha, call = rlang::caller_env()) {
+  if (!rlang::is_scalar_double(alpha)) {
+    cli::cli_abort(
+      c(
+        "{.var alpha} has to be numeric.",
+        "x" = "{.var alpha} is {.obj_type_friendly {alpha}}."
+      ),
+      class = "adagraph_invalid_alpha",
+      call = call
+    )
+  } else if (alpha < 0 || alpha > 1) {
+    cli::cli_abort(
+      c(
+        "{.var alpha} has to be between 0 and 1",
+        "x" = "{.var alpha} is {alpha}."
+      ),
+      class = "adagraph_invalid_alpha",
+      call = call
+    )
+  }
+}
+
+check_seq_bonf <- function(seq_bonf, call = rlang::caller_env()) {
+  if (!rlang::is_bool(seq_bonf)) {
+    cli::cli_abort(
+      c(
+        "{.var seq_bonf} has to be a boolean of length one.",
+        "x" = "{.var seq_bonf}` is {.obj_type_friendly {seq_bonf}}."
+      ),
+      class = "adagraph_invalid_seq_bonf",
+      call = call
+    )
+  }
+}
+
+standardize_t <- function(
+  t,
+  names = NULL,
+  scalar_t = TRUE,
+  allow_na = NULL,
+  call = rlang::caller_env()
+) {
+  if (rlang::is_true(scalar_t)) {
+    if (!rlang::is_scalar_double(t)) {
+      cli::cli_abort(
+        c(
+          "{.var t} has to be numeric of length 1.",
+          "x" = "{.var t} is {t}, with length {length(t)}",
+          "i" = "Different time fractions for different hypotheses are only supported for adaptations, not for the initial design."
+        ),
+        class = "adagraph_invalid_t",
+        call = call
+      )
+    } else if (t < 0 || t > 1) {
+      cli::cli_abort(
+        c(
+          "{.var t} has to be between 0 and 1",
+          "x" = "t is {t}."
+        ),
+        class = "adagraph_invalid_t",
+        call = call
+      )
+    }
+  } else {
+    t <- standardize_named_vector(
+      t,
+      names,
+      "t",
+      allow_scalar = TRUE,
+      allow_na = allow_na
+    )
+  }
+
+  t
+}
+
+#validate alpha_spending depending depending on outcome
+#evaluation of function should only happen after validation of alpha and t
+#therefore the validation of the outcome is separated
+resolve_alpha_spending <- function(
+  alpha_spending,
+  alpha,
+  t,
+  call = rlang::caller_env()
+) {
+  if (
+    !(rlang::is_function(alpha_spending) ||
+      rlang::is_scalar_double(alpha_spending))
+  ) {
+    cli::cli_abort(
+      c(
+        "{.var alpha_spending} has to be a function or a single number.",
+        "x" = "{.var alpha_spending} is {.obj_type_friendly {alpha_spending}}."
+      ),
+      class = "adagraph_invalid_alpha_spending",
+      call = call
+    )
+  }
+
+  if (rlang::is_function(alpha_spending)) {
+    alpha_interim <- alpha_spending(alpha, t)
+  } else {
+    alpha_interim <- alpha_spending
+  }
+
+  if (
+    !rlang::is_scalar_double(alpha_interim) ||
+      alpha_interim < 0 ||
+      alpha_interim >= alpha
+  ) {
+    cli::cli_abort(
+      c(
+        "The alpha spent at the interim has to be a single number strictly between 0 and {.var alpha} ({alpha}).",
+        "x" = "It resolved to {alpha_interim}.",
+        "i" = "A number is interpreted as the absolute alpha spent at the interim (not a fraction of {.var alpha})."
+      ),
+      class = "adagraph_invalid_alpha_spending"
+    )
+  }
+
+  alpha_interim
 }
 
 #' Resolve hypothesis names from available sources
@@ -335,10 +495,3 @@ standardize_named_matrix <- function(
   colnames(m) <- m_names
   m[expected_names, expected_names]
 }
-
-resolve_graph <- function(
-  weights,
-  transitions,
-  graph,
-  call = rlang::caller_env()
-) {}
