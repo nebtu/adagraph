@@ -69,7 +69,7 @@ test_that("Correct validation of adagraph_design", {
       alpha = alpha,
       transitions = "transitions"
     ),
-    class = "adagraph_standardize_length"
+    class = "adagraph_invalid_transitions"
   )
   expect_error(
     adagraph_design(

@@ -45,10 +45,9 @@ cer_interim_test <- function(
       class = "adagraph_overwrite_interim"
     )
   }
-  p_values <- standardize_named_vector(
+  p_values <- standardize_p_values(
     p_values,
-    design[["names"]],
-    "p_values"
+    design[["names"]]
   )
   t <- design[["t"]]
 

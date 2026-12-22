@@ -60,16 +60,39 @@ standardize_design_inputs <- function(
   }
 
   k <- length(weights)
-  if (!is.null(names) && !rlang::is_character(names, n = k)) {
-    cli::cli_abort(
-      c(
-        "{.var names} needs to be a character vector with exactly one name per hypothesis.",
-        "x" = "{.var names} is {.obj_type_friendly {names}} of length {length(names)}.",
-        "i" = "There are {k} hypotheses."
-      ),
-      class = "adagraph_invalid_names",
-      call = call
-    )
+  if (!is.null(names)) {
+    if (!rlang::is_character(names, n = k)) {
+      cli::cli_abort(
+        c(
+          "{.var names} needs to be a character vector with exactly one name per hypothesis.",
+          "x" = "{.var names} is {.obj_type_friendly {names}} of length {length(names)}.",
+          "i" = "There are {k} hypotheses."
+        ),
+        class = "adagraph_invalid_names",
+        call = call
+      )
+
+      if (any(x_names == "")) {
+        cli::cli_abort(
+          c(
+            "{.arg {names}} has empty values",
+            "x" = "Names has values {.val {names}}"
+          ),
+          class = "adagraph_invalid_names",
+          call = call
+        )
+      }
+      if (anyDuplicated(names)) {
+        cli::cli_abort(
+          c(
+            "{.arg {names}} has duplicate values",
+            "x" = "Duplicated: {.val {names[duplicated(names)]}}."
+          ),
+          class = "adagraph_invalid_names",
+          call = call
+        )
+      }
+    }
   }
   names <- resolve_hypothesis_names(
     names,
@@ -79,7 +102,9 @@ standardize_design_inputs <- function(
     default = default_names
   )
 
-  correlation <- standardize_correlation(correlation, names, k, call = call)
+  if (!is.null(correlation)) {
+    correlation <- standardize_correlation(correlation, names, k, call = call)
+  }
 
   weights <- standardize_weights(weights, names, call = call)
   transitions <- standardize_transitions(
@@ -96,7 +121,7 @@ standardize_design_inputs <- function(
   )
 }
 
-standardize_weights <- function(weights, names, call) {
+standardize_weights <- function(weights, names, call = rlang::caller_env()) {
   if (!rlang::is_double(weights)) {
     cli::cli_abort(
       c(
@@ -112,7 +137,7 @@ standardize_weights <- function(weights, names, call) {
     cli::cli_abort(
       c(
         "{.var weights} needs to be nonnegative, with sum equal (or smaller than) one.",
-        "x" = "{.var weights} is {weights}, with sum {sum(weights)}."
+        "x" = "{.var weights} is {.val {weights}}, with sum {sum(weights)}."
       ),
       class = "adagraph_invalid_weights",
       call = call
@@ -120,6 +145,45 @@ standardize_weights <- function(weights, names, call) {
   }
 
   weights
+}
+
+standardize_p_values <- function(
+  p_values,
+  names,
+  allow_na = FALSE,
+  call = rlang::caller_env()
+) {
+  if (!rlang::is_double(p_values) && (!allow_na || any(!is.na(p_values)))) {
+    cli::cli_abort(
+      c(
+        "{.var p_values} needs to be numeric.",
+        "x" = "{.var p_values} is {.obj_type_friendly {p_values}}."
+      ),
+      class = "adagraph_invalid_p_values",
+      call = call
+    )
+  }
+
+  p_values <- standardize_named_vector(
+    p_values,
+    names,
+    "p_values",
+    allow_na = allow_na,
+    call = call
+  )
+
+  if (any(p_values > 1, na.rm = TRUE) || any(p_values < 0, na.rm = TRUE)) {
+    cli::cli_abort(
+      c(
+        "{.var p_values} has to be numbers from 0 to 1",
+        "x" = "{.var p_values} is {.val {p_values}}."
+      ),
+      class = "adagraph_invalid_p_values",
+      call = call
+    )
+  }
+
+  p_values
 }
 
 standardize_transitions <- function(
@@ -167,7 +231,7 @@ standardize_transitions <- function(
     cli::cli_abort(
       c(
         "The diagonal of {.var transitions} has to be 0.",
-        "x" = "The diagonal is {diag(transitions)}."
+        "x" = "The diagonal is {.val {diag(transitions)}}."
       ),
       class = "adagraph_invalid_transitions",
       call = call
@@ -178,7 +242,7 @@ standardize_transitions <- function(
     cli::cli_abort(
       c(
         "The rows of {.var transitions} have to sum to (or less than) 1.",
-        "x" = "The row sums are {row_sums}."
+        "x" = "The row sums are {.val {row_sums}}."
       ),
       class = "adagraph_invalid_transitions",
       call = call
@@ -206,8 +270,45 @@ standardize_correlation <- function(
     )
   }
 
+  corr_check <- gMCPLite::checkCorrelation(correlation, returnMessage = TRUE)
+  if (!rlang::is_true(corr_check)) {
+    cli::cli_abort(
+      c(
+        "{.arg correlation} needs to be a valid correlation matrix",
+        "x" = corr_check
+      ),
+      class = "adagraph_invalid_correlation",
+      call = call
+    )
+  }
+  for (comp in gMCPLite:::conn.comp(correlation)) {
+    block <- correlation[comp, comp, drop = FALSE]
+    if (anyNA(block)) {
+      cli::cli_abort(
+        c(
+          "Correlations must be fully known within each connected group of hypotheses.",
+          "x" = "Hypotheses {.val {names[comp]}} are connected via known correlations, but some pairwise correlations among them are {.val NA}."
+        ),
+        class = "adagraph_invalid_correlation",
+        call = call
+      )
+    }
+    min_ev <- min(eigen(block, symmetric = TRUE, only.values = TRUE)$values)
+    if (min_ev < sqrt(.Machine$double.eps)) {
+      cli::cli_abort(
+        c(
+          "{.arg correlation} must be positive definite within each connected group of hypotheses.",
+          "x" = "Hypotheses {.val {names[comp]}} have smallest eigenvalue {signif(min_ev, 3)}."
+        ),
+        class = "adagraph_invalid_correlation",
+        call = call
+      )
+    }
+  }
+
   correlation
 }
+
 
 check_alpha <- function(alpha, call = rlang::caller_env()) {
   if (!rlang::is_scalar_double(alpha)) {
@@ -219,10 +320,10 @@ check_alpha <- function(alpha, call = rlang::caller_env()) {
       class = "adagraph_invalid_alpha",
       call = call
     )
-  } else if (alpha < 0 || alpha > 1) {
+  } else if (alpha <= 0 || alpha >= 1) {
     cli::cli_abort(
       c(
-        "{.var alpha} has to be between 0 and 1",
+        "{.var alpha} has to strictly be between 0 and 1",
         "x" = "{.var alpha} is {alpha}."
       ),
       class = "adagraph_invalid_alpha",
@@ -262,23 +363,34 @@ standardize_t <- function(
         class = "adagraph_invalid_t",
         call = call
       )
-    } else if (t < 0 || t > 1) {
+    }
+  } else {
+    if (!rlang::is_double(t)) {
       cli::cli_abort(
         c(
-          "{.var t} has to be between 0 and 1",
-          "x" = "t is {t}."
+          "{.var t} needs to be a numeric.",
+          "x" = "{.var t} is {.obj_type_friendly {t}}."
         ),
         class = "adagraph_invalid_t",
         call = call
       )
     }
-  } else {
     t <- standardize_named_vector(
       t,
       names,
       "t",
       allow_scalar = TRUE,
       allow_na = allow_na,
+      call = call
+    )
+  }
+  if (any(t < 0, na.rm = TRUE) || any(t > 1, na.rm = TRUE)) {
+    cli::cli_abort(
+      c(
+        "{.var t} has to be a number from 0 to 1",
+        "x" = "t is {t}."
+      ),
+      class = "adagraph_invalid_t",
       call = call
     )
   }
@@ -392,6 +504,17 @@ standardize_named_vector <- function(
 ) {
   k <- length(expected_names)
 
+  if (!is.atomic(x) || !is.null(dim(x))) {
+    cli::cli_abort(
+      c(
+        "{.arg {arg_name}} must be a vector.",
+        "x" = "{.arg {arg_name}} is {.obj_type_friendly {x}}."
+      ),
+      class = "adagraph_standardize_length",
+      call = call
+    )
+  }
+
   if (!(allow_scalar && length(x) == 1)) {
     if (is.null(names(x))) {
       if (length(x) != k) {
@@ -500,7 +623,11 @@ standardize_named_matrix <- function(
     cli::cli_abort(
       c(
         "{.arg {arg_name}} must be a {k} x {k} matrix (one row/column per hypothesis).",
-        "x" = "{.arg {arg_name}} has dimensions {nrow(m)} x {ncol(m)}."
+        "x" = if (is.matrix(m)) {
+          "{.arg {arg_name}} has dimensions {nrow(m)} x {ncol(m)}."
+        } else {
+          "{.arg {arg_name}} is {.obj_type_friendly {m}}."
+        }
       ),
       class = "adagraph_standardize_length",
       call = call

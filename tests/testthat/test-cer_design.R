@@ -7,7 +7,7 @@ test_that("single hypothesis works", {
     correlation = diag(1),
     weights = 1,
     alpha = 0.05,
-    transitions = 0,
+    transitions = matrix(0),
     alpha_spending = function(x, t) x * t,
     t = 0.5
   )
@@ -216,7 +216,7 @@ test_that("Correct validation of cer_design", {
       alpha_spending = alpha_spending,
       t = t
     ),
-    class = "adagraph_invalid_transitions"
+    class = "adagraph_standardize_length"
   )
   expect_error(
     cer_design(

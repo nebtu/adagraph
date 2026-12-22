@@ -372,7 +372,7 @@ test_that("Single treatment works", {
   n_controls <- 50
   n_treatments <- 40
   weights <- c(1)
-  transitions <- matrix(1)
+  transitions <- matrix(0)
   alpha <- 0.05
   alpha_spending <- function(x, t) 2 - 2 * pnorm(qnorm(1 - x / 2) / sqrt(t))
   t <- 0.5

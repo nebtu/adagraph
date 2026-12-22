@@ -6,12 +6,12 @@ test_that("specifying graph for different designs works for gMCPLite", {
     H4 = c(1, 0, 0, 0)
   )
   weights <- c(1 / 2, 1 / 2, 0, 0)
-  correlation = matrix(rep(1 / 2, 16), nrow = 4) + 1 / 2 * diag(4)
-  correlation[1:2, 3:4] = NA
-  correlation[3:4, 1:2] = NA
-  diag(correlation) = 1
-  t = 0.5
-  alpha = 0.025
+  correlation <- matrix(rep(1 / 2, 16), nrow = 4) + 1 / 2 * diag(4)
+  correlation[1:2, 3:4] <- NA
+  correlation[3:4, 1:2] <- NA
+  diag(correlation) <- 1
+  t <- 0.5
+  alpha <- 0.025
 
   graph <- new("graphMCP", m = m, weights = weights)
 
@@ -29,7 +29,7 @@ test_that("specifying graph for different designs works for gMCPLite", {
   expect_equal(des, des_graph)
 
   #spending function
-  as = function(x, t) 2 - 2 * stats::pnorm(stats::qnorm(1 - x / 2) / sqrt(t))
+  as <- function(x, t) 2 - 2 * stats::pnorm(stats::qnorm(1 - x / 2) / sqrt(t))
   #========
 
   des <- make_example_design()
@@ -44,7 +44,7 @@ test_that("specifying graph for different designs works for gMCPLite", {
   expect_equal(des, des_graph)
 
   des <- make_example_multiarm()
-  des_graph = multiarm_cer_design(
+  des_graph <- multiarm_cer_design(
     controls = 2,
     treatment_assoc = c(1, 1, 2, 2),
     n_controls = 70,
@@ -136,12 +136,12 @@ test_that("specifying graph for different designs works for graphicalMCP", {
     H4 = c(1, 0, 0, 0)
   )
   weights <- c(1 / 2, 1 / 2, 0, 0)
-  correlation = matrix(rep(1 / 2, 16), nrow = 4) + 1 / 2 * diag(4)
-  correlation[1:2, 3:4] = NA
-  correlation[3:4, 1:2] = NA
-  diag(correlation) = 1
-  t = 0.5
-  alpha = 0.025
+  correlation <- matrix(rep(1 / 2, 16), nrow = 4) + 1 / 2 * diag(4)
+  correlation[1:2, 3:4] <- NA
+  correlation[3:4, 1:2] <- NA
+  diag(correlation) <- 1
+  t <- 0.5
+  alpha <- 0.025
 
   graph <- graphicalMCP::graph_create(
     weights,
@@ -162,7 +162,7 @@ test_that("specifying graph for different designs works for graphicalMCP", {
   expect_equal(des, des_graph)
 
   #spending function
-  as = function(x, t) 2 - 2 * stats::pnorm(stats::qnorm(1 - x / 2) / sqrt(t))
+  as <- function(x, t) 2 - 2 * stats::pnorm(stats::qnorm(1 - x / 2) / sqrt(t))
   #========
 
   des <- make_example_design()
@@ -177,7 +177,7 @@ test_that("specifying graph for different designs works for graphicalMCP", {
   expect_equal(des, des_graph)
 
   des <- make_example_multiarm()
-  des_graph = multiarm_cer_design(
+  des_graph <- multiarm_cer_design(
     controls = 2,
     treatment_assoc = c(1, 1, 2, 2),
     n_controls = 70,

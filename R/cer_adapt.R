@@ -113,8 +113,14 @@ cer_adapt <- function(
   if (!is.null(correlation)) {
     design[["ad_correlation"]] <- correlation
     dimnames(design[["ad_correlation"]]) <- dimnames(design[["correlation"]])
+    #technically also connected components can change, this get's used in the
+    #cer_adapt_bounds() function
+    design[["ad_correlation_components"]] <- gMCPLite:::conn.comp(design[[
+      "ad_correlation"
+    ]])
   } else if (is.null(design[["ad_correlation"]])) {
     design[["ad_correlation"]] <- design[["correlation"]]
+    design[["ad_correlation_components"]] <- design[["correlation_components"]]
   }
 
   if (!is.null(weights) || !is.null(transitions)) {

@@ -57,7 +57,10 @@ cer_adapt_bounds <- function(design) {
       weights <- weights[I]
       t <- t[I]
 
-      components <- connected_comp_subset(design[["correlation_components"]], I)
+      components <- connected_comp_subset(
+        design[["ad_correlation_components"]],
+        I
+      )
 
       stats::uniroot(
         function(ad_cJ2) {

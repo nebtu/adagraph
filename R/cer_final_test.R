@@ -64,10 +64,9 @@ cer_final_test <- function(
     )
   }
 
-  p_values <- standardize_named_vector(
+  p_values <- standardize_p_values(
     p_values,
     design[["names"]],
-    "p_values",
     allow_na = TRUE
   )
 
