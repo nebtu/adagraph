@@ -688,3 +688,34 @@ standardize_named_matrix <- function(
   colnames(m) <- m_names
   m[expected_names, expected_names]
 }
+
+
+check_structure_names <- function(names_x, arg_name, n) {
+  if (!rlang::is_character(names_x, n = n)) {
+    cli::cli_abort(
+      c(
+        "{.arg {arg_name}} must be a character vector of length {n}.",
+        "x" = "{.arg {arg_name}} is {.obj_type_friendly {names_x}} of length {length(names_x)}."
+      ),
+      class = "adagraph_invalid_trial_spec"
+    )
+  }
+  if (any(names_x == "")) {
+    cli::cli_abort(
+      c(
+        "{.arg {arg_name}} has empty values.",
+        "x" = "Names are {.val {names_x}}."
+      ),
+      class = "adagraph_invalid_trial_spec"
+    )
+  }
+  if (anyDuplicated(names_x) != 0) {
+    cli::cli_abort(
+      c(
+        "{.arg {arg_name}} has duplicate values.",
+        "x" = "Duplicated: {.val {names_x[duplicated(names_x)]}}."
+      ),
+      class = "adagraph_invalid_trial_spec"
+    )
+  }
+}

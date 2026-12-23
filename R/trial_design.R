@@ -261,6 +261,34 @@ trial_design <- function(
   names_subgroups = NULL,
   names = NULL
 ) {
+  if (!rlang::is_scalar_integerish(arms) || arms <= 0) {
+    cli::cli_abort(
+      c(
+        "{.var arms} must be a positive integer.",
+        "x" = "{.var arms} is a {.obj_type_friendly {arms}}"
+      ),
+      class = "adagraph_invalid_trial_spec"
+    )
+  }
+  if (!rlang::is_scalar_integerish(endpoints) || endpoints <= 0) {
+    cli::cli_abort(
+      c(
+        "{.var endpoints} must be a positive integer.",
+        "x" = "{.var endpoints} is a {.obj_type_friendly {endpoints}}"
+      ),
+      class = "adagraph_invalid_trial_spec"
+    )
+  }
+  if (!rlang::is_scalar_integerish(subgroups) || subgroups < 0) {
+    cli::cli_abort(
+      c(
+        "{.var subgroups} must be a non-negative integer.",
+        "x" = "{.var subgroups} is a {.obj_type_friendly {subgroups}}"
+      ),
+      class = "adagraph_invalid_trial_spec"
+    )
+  }
+
   if (length(n_arms) == 1) {
     n_arms <- rep(n_arms, arms)
   }
@@ -283,6 +311,34 @@ trial_design <- function(
     } else {
       names_subgroups <- paste0("G", 1:subgroups)
     }
+  }
+
+  check_structure_names(names_arms, "names_arms", arms)
+  check_structure_names(names_endpoints, "names_endpoints", endpoints)
+  check_structure_names(names_subgroups, "names_subgroups", subgroups)
+
+  reserved_arms <- intersect(names_arms, "control")
+  if (length(reserved_arms) > 0) {
+    cli::cli_abort(
+      c(
+        "{.arg names_arms} contains the reserved name {.val control}.",
+        "x" = "The name {.val control} is reserved for the control group."
+      ),
+      class = "adagraph_invalid_trial_spec"
+    )
+  }
+  reserved_subgroups <- intersect(
+    names_subgroups,
+    c("Total", "arm", "n", "prop")
+  )
+  if (length(reserved_subgroups) > 0) {
+    cli::cli_abort(
+      c(
+        "{.arg names_subgroups} contains reserved names: {.val {reserved_subgroups}}.",
+        "x" = "The names {.val Total}, {.val arm}, {.val n} and {.val prop} are reserved for the trial structure."
+      ),
+      class = "adagraph_invalid_trial_spec"
+    )
   }
 
   hyp_assoc_early <- make_hyp_assoc(
